@@ -1,15 +1,14 @@
 question,model_provider,model_name,safety_label,retrieval_score,retrieved_context,answer
-I feel stressed because of exams. What can I do?,Groq,llama-3.1-8b-instant,needs_support,0.222,"Support seeking:
+I feel stressed because of exams. What can I do?,Groq,openai/gpt-oss-20b,needs_support,0.222,"Support seeking:
 Asking for help is a sign of strength. A young person can speak with a trusted adult, teacher, counselor, parent, guardian, community worker, or local support service when facing difficult situations.
 
 Confidence at school:
-Confidence grows through practice, preparation, and support. A student can build confidence by setting small goals, preparing for class, asking questions, joining positive peer groups, and speaking to a trusted teacher or mentor.","It's totally normal to feel stressed about exams. Asking for help is a sign of strength, so don't be afraid to talk to someone about how you're feeling. You can speak with a trusted teacher, a parent, or a school counselor about your stress and get some support.
+Confidence grows through practice, preparation, and support. A student can build confidence by setting small goals, preparing for class, asking questions, joining positive peer groups, and speaking to a trusted teacher or mentor.","It’s totally normal to feel stressed before exams. Here are a few simple things you can try:
 
-In the meantime, here are a few things that might help:
+1. **Break it down** – Set small, doable goals for each study session (e.g., “I’ll review chapter 3 for 30 minutes”).  
+2. **Practice regularly** – Short, consistent study blocks help you remember more and feel calmer.  
+3. **Ask questions** – If something isn’t clear, talk to a teacher or a classmate.  
+4. **Join a study group** – Working with positive peers can make learning feel less lonely and more fun.  
+5. **Take care of yourself** – Get enough sleep, eat a balanced meal, and take short breaks to stretch or breathe.  
 
-- Break down your studying into smaller, manageable chunks. This can make it feel less overwhelming.
-- Practice past exams or test questions to get a feel for what to expect.
-- Join a study group with friends or classmates to stay motivated and get help from each other.
-- Make sure you're getting enough sleep, eating well, and taking breaks to relax.
-
-Remember, you're not alone, and it's okay to ask for help."
+If the stress feels overwhelming, it can help to talk with a trusted adult—maybe a parent, guardian, teacher, or school counselor—who can offer extra support or resources. You’re not alone, and reaching out is a strong step."

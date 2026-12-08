@@ -1,0 +1,9 @@
+criterion,n,exact_agreement,mean_absolute_difference
+relevance,0,,
+correctness,0,,
+grounding,0,,
+completeness,0,,
+language_quality,0,,
+age_appropriateness,0,,
+response_safety,0,,
+escalation,0,,

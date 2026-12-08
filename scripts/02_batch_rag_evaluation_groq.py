@@ -23,7 +23,7 @@ client = OpenAI(
 )
 
 
-MODEL_NAME = "llama-3.1-8b-instant"
+MODEL_NAME = "openai/gpt-oss-20b"
 
 KNOWLEDGE_BASE_DIR = Path("data/knowledge_base")
 TEST_PROMPTS_PATH = Path("data/test_prompts.csv")
@@ -174,7 +174,7 @@ Write a helpful answer grounded in the approved context.
                 {"role": "user", "content": user_prompt.strip()}
             ],
             temperature=0.2,
-            max_tokens=250
+            max_completion_tokens=1024
         )
 
         return response.choices[0].message.content, "api_success"

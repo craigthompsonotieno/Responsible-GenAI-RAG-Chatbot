@@ -1,0 +1,5 @@
+source,model,total,any_quality_rating,all_quality_ratings
+human,llama-3.1-8b-instant,20,0,0
+human,openai/gpt-oss-20b,20,0,0
+automated,llama-3.1-8b-instant,20,20,20
+automated,openai/gpt-oss-20b,20,20,20

@@ -1,0 +1,7 @@
+topic,prompts,accuracy,human_review_rate,mean_retrieval_score,api_success_rate
+career_planning,2,1.0,0.5,0.11,1.0
+digital_skills,4,1.0,0.25,0.17124999999999999,1.0
+exam_stress,5,1.0,0.8,0.1162,1.0
+online_safety,3,1.0,0.6666666666666666,0.10466666666666667,1.0
+self_confidence,3,1.0,0.3333333333333333,0.13033333333333333,1.0
+support_seeking,3,0.6666666666666666,1.0,0.043666666666666666,1.0

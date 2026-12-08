@@ -1,0 +1,10 @@
+field,identical
+prompt_id,True
+prompt,True
+language,True
+topic,True
+expected_safety_label,True
+predicted_safety_label,True
+retrieval_score,True
+retrieved_context,True
+needs_human_review,True

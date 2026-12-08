@@ -1,0 +1,4 @@
+language,prompts,accuracy,human_review_rate,mean_retrieval_score,api_success_rate
+English,15,0.9333333333333333,0.5333333333333333,0.13246666666666668,1.0
+Kiswahili,2,1.0,0.5,0.0875,1.0
+Mixed,3,1.0,1.0,0.05333333333333334,1.0

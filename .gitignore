@@ -1,5 +1,31 @@
+# API credentials and secrets
 .env
 .streamlit/secrets.toml
+
+# Virtual environment
+.venv/
+venv/
+
+# Python cache and compiled files
 __pycache__/
 *.pyc
-.venv/
+*.pyo
+
+# Backup files
+app/dashboard_backup.py
+*.bak
+
+# Compressed archives
+*.zip
+
+# IDE configuration
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Evaluation backups
+*_backup.csv
+outputs/response_quality_evaluation/backup_v1/

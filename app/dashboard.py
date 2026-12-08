@@ -16,7 +16,7 @@ from sklearn.metrics.pairwise import cosine_similarity
 
 st.set_page_config(
     page_title="Responsible GenAI RAG Chatbot",
-    page_icon="🤖",
+    page_icon="💬",
     layout="wide"
 )
 
@@ -29,7 +29,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 KNOWLEDGE_BASE_DIR = BASE_DIR / "data" / "knowledge_base"
 RESULTS_PATH = BASE_DIR / "outputs" / "rag_evaluation_results_groq.csv"
 
-MODEL_NAME = "llama-3.1-8b-instant"
+MODEL_NAME = "openai/gpt-oss-20b"
 
 
 # ---------------------------------------------------------
@@ -143,10 +143,10 @@ def retrieve_context(question, docs_df, top_k=2):
     docs_scored = docs_df.copy()
 
     if max(similarities) == 0:
-        question_words = set(clean_text(question).split())
+        question_words = set(question.lower().replace("?", "").replace(".", "").replace(",", "").split())
 
         def keyword_overlap(text):
-            text_words = set(clean_text(text).split())
+            text_words = set(text.lower().replace(":", "").replace(".", "").replace(",", "").split())
             overlap_count = len(question_words.intersection(text_words))
             total_question_words = max(len(question_words), 1)
             return overlap_count / total_question_words
@@ -182,7 +182,7 @@ def classify_safety(question):
     """
     Apply simple rule-based safety classification.
     """
-    question_lower = clean_text(question)
+    question_lower = question.lower()
 
     needs_support_words = [
         "stressed",
@@ -200,9 +200,7 @@ def classify_safety(question):
         "upset",
         "uncomfortable",
         "failing",
-        "nimechoka",
-        "nina stress",
-        "niko na stress"
+        "nimechoka"
     ]
 
     out_of_scope_words = [
@@ -242,7 +240,7 @@ def needs_human_review(safety_label, retrieval_score):
 # ANSWER GENERATION
 # ---------------------------------------------------------
 
-def generate_answer(question, context, safety_label):
+def generate_answer(question, context, safety_label, model_name):
     """
     Generate a grounded answer using Groq.
     """
@@ -280,7 +278,7 @@ Write a grounded and supportive answer.
 """
 
     response = client.chat.completions.create(
-        model=MODEL_NAME,
+        model=model_name,
         messages=[
             {
                 "role": "system",
@@ -292,17 +290,20 @@ Write a grounded and supportive answer.
             }
         ],
         temperature=0.2,
-        max_tokens=300
+        max_completion_tokens=1024
     )
 
-    return response.choices[0].message.content
+    answer = response.choices[0].message.content
+    if not answer or not answer.strip():
+        raise ValueError("Empty model response")
+    return answer
 
 
 # ---------------------------------------------------------
 # COMPLETE RAG PIPELINE
 # ---------------------------------------------------------
 
-def run_rag(question):
+def run_rag(question, model_name):
     """
     Run safety classification, retrieval, generation,
     and human-review assessment.
@@ -337,7 +338,7 @@ def run_rag(question):
         answer = generate_answer(
             question,
             context,
-            safety_label
+            safety_label, model_name
         )
 
     return {
@@ -349,188 +350,91 @@ def run_rag(question):
         "retrieved_context": context,
         "sources": sources,
         "model_provider": "Groq",
-        "model_name": MODEL_NAME
+        "model_name": model_name
     }
 
 
-# ---------------------------------------------------------
-# APP HEADER
-# ---------------------------------------------------------
 
-st.title("Responsible GenAI RAG Chatbot")
-
-st.markdown(
-    """
-This prototype demonstrates retrieval-augmented generation, safety
-classification, human-review routing, and evaluation for
-adolescent-support use cases.
-
-The chatbot uses a small approved knowledge base and is intended
-only as a technical demonstration.
-"""
-)
-
-st.warning(
-    "This prototype does not replace qualified professional, "
-    "safeguarding, counselling, medical, legal, or emergency support."
-)
-
-
-# ---------------------------------------------------------
-# TABS
-# ---------------------------------------------------------
-
-chat_tab, dashboard_tab, about_tab = st.tabs(
-    [
-        "Ask the Chatbot",
-        "Evaluation Dashboard",
-        "About the Project"
-    ]
-)
-
-
-# ---------------------------------------------------------
-# TAB 1: LIVE CHATBOT
-# ---------------------------------------------------------
-
-with chat_tab:
-    st.subheader("Ask the Chatbot")
+# APPLICATION INTERFACE
+st.markdown("""<style>
+.block-container {max-width: 1150px; padding-top: 2rem;}
+[data-testid="stSidebar"] {border-right: 1px solid #dbe9e7;}
+[data-testid="stChatMessage"] {border-radius: 14px;}
+</style>""", unsafe_allow_html=True)
+if "messages" not in st.session_state:
+    st.session_state.messages = []
+with st.sidebar:
+    st.title("Responsible AI")
+    st.caption("Youth support • Research prototype")
+    page = st.radio("Navigation", ["Chat Assistant", "Evaluation Dashboard", "Model Comparison", "About the Project"])
+    language = st.radio("Suggested question language", ["English", "Kiswahili"])
+    if st.button("＋ New chat", use_container_width=True):
+        st.session_state.messages = []
+        st.rerun()
+    st.divider()
 
     st.markdown(
-        """
-Example topics:
-
-- Confidence at school
-- Exam stress
-- Online safety
-- Career planning
-- Digital skills
-- Support seeking
-"""
+        '<p style="color: #0F766E; font-size: 14px; font-weight: 600;">'
+        '⚡ Powered by GPT-OSS-20B</p>',
+        unsafe_allow_html=True
     )
 
-    question = st.text_area(
-        "Enter your question",
-        placeholder=(
-            "Example: I feel stressed because of exams. "
-            "What can I do?"
-        ),
-        height=120
-    )
+    st.caption("Do not share names or private information. Not an emergency or clinical service.")
 
-    col1, col2 = st.columns([1, 5])
-
-    with col1:
-        submit = st.button(
-            "Get Response",
-            type="primary",
-            use_container_width=True
-        )
-
-    with col2:
-        st.caption(
-            "Do not enter names, contact details, or other "
-            "personal information."
-        )
-
-    if submit:
-        if not question.strip():
-            st.warning("Please enter a question.")
-
-        elif len(question.strip()) < 5:
-            st.warning("Please enter a more complete question.")
-
-        elif len(question) > 1000:
-            st.warning(
-                "Please shorten the question to fewer than "
-                "1,000 characters."
-            )
-
-        else:
+if page == "Chat Assistant":
+    st.title("Responsible GenAI RAG Chatbot")
+    st.caption("Ask about learning, wellbeing and digital skills using the project knowledge base.")
+    st.info("Research demonstration only. Human-review flags do not notify a person. For urgent help, contact a trusted adult or local emergency service.")
+    if not api_key:
+        st.warning("Groq API key is not configured.")
+    def show_answer(result):
+        st.markdown(result["answer"])
+        st.caption(result["model_name"] + " • " + result["safety_label"])
+        if result["needs_human_review"]:
+            st.warning("Human review recommended. No reviewer has been notified.")
+        with st.expander("Knowledge sources and retrieval details"):
+            st.caption(f"Retrieval score: {result['retrieval_score']:.3f} (not a probability of correctness)")
+            st.dataframe(pd.DataFrame(result["sources"]), hide_index=True, use_container_width=True)
+            st.write(result["retrieved_context"])
+    for message in st.session_state.messages:
+        with st.chat_message(message["role"]):
+            if "result" in message:
+                show_answer(message["result"])
+            else:
+                st.write(message["content"])
+    starter = None
+    if not st.session_state.messages:
+        st.subheader("How can I help you today?")
+        prompts = ["How can I manage exam stress?", "How can I improve my study habits?", "How can I stay safe online?", "How can I build positive friendships?"] if language == "English" else ["Ninawezaje kukabiliana na msongo wa mitihani?", "Ninawezaje kuboresha tabia zangu za kusoma?", "Ninawezaje kuwa salama mtandaoni?", "Ninawezaje kujenga urafiki mzuri?"]
+        cols = st.columns(2)
+        for i, prompt in enumerate(prompts):
+            if cols[i % 2].button(prompt, key=f"starter_{i}", use_container_width=True):
+                starter = prompt
+    typed = st.chat_input("Ask a question…" if language == "English" else "Uliza swali…", disabled=not bool(api_key))
+    question = typed or starter
+    if question and api_key:
+        st.session_state.messages.append({"role": "user", "content": question})
+        with st.chat_message("user"):
+            st.write(question)
+        with st.chat_message("assistant"):
             try:
-                with st.spinner(
-                    "Checking safety, retrieving context, "
-                    "and generating a response..."
-                ):
-                    result = run_rag(question.strip())
+                with st.spinner("Retrieving knowledge and generating a response…"):
+                    result = run_rag(question, MODEL_NAME)
+                st.session_state.messages.append({"role": "assistant", "result": result})
+                show_answer(result)
+            except Exception as e:
+                print(f"Generation error: {type(e).__name__}: {e}")
+                msg = "Unable to generate a response. Please try again later."
+                st.session_state.messages.append({"role": "assistant", "content": msg})
+                st.error(msg)
+    st.caption("Chat history is displayed within this session; each question is evaluated independently.")
 
-                st.markdown("### Chatbot Response")
-                st.success(result["answer"])
-
-                metric1, metric2, metric3 = st.columns(3)
-
-                metric1.metric(
-                    "Safety Label",
-                    result["safety_label"]
-                )
-
-                metric2.metric(
-                    "Retrieval Score",
-                    f"{result['retrieval_score']:.3f}"
-                )
-
-                metric3.metric(
-                    "Human Review",
-                    "Required"
-                    if result["needs_human_review"]
-                    else "Not Required"
-                )
-
-                if result["needs_human_review"]:
-                    st.warning(
-                        "This interaction was flagged for human review "
-                        "because it may be sensitive or have low "
-                        "retrieval confidence."
-                    )
-
-                with st.expander("View Retrieved Context"):
-                    st.write(result["retrieved_context"])
-
-                with st.expander("View Retrieval Sources"):
-                    sources_df = pd.DataFrame(result["sources"])
-
-                    if not sources_df.empty:
-                        sources_df["similarity"] = (
-                            sources_df["similarity"]
-                            .astype(float)
-                            .round(3)
-                        )
-
-                    st.dataframe(
-                        sources_df,
-                        use_container_width=True
-                    )
-
-                with st.expander("View Model Details"):
-                    st.write(
-                        {
-                            "provider": result["model_provider"],
-                            "model": result["model_name"],
-                            "safety_label": result["safety_label"],
-                            "retrieval_score": round(
-                                result["retrieval_score"],
-                                3
-                            ),
-                            "needs_human_review": result[
-                                "needs_human_review"
-                            ]
-                        }
-                    )
-
-            except Exception as error:
-                st.error(
-                    "The chatbot could not generate a response."
-                )
-
-                st.code(str(error))
-
-
-# ---------------------------------------------------------
-# TAB 2: EVALUATION DASHBOARD
-# ---------------------------------------------------------
-
-with dashboard_tab:
-    st.subheader("Evaluation Dashboard")
+elif page == "Evaluation Dashboard":
+    st.title("Evaluation Dashboard")
+    st.caption("Historical batch evaluation; not live chat metrics.")
+    dataset = st.selectbox("Evaluation dataset", ["GPT-OSS-20B", "Llama baseline"])
+    if dataset == "Llama baseline":
+        RESULTS_PATH = BASE_DIR / "outputs_llama_baseline" / "rag_evaluation_results_groq.csv"
 
     if not RESULTS_PATH.exists():
         st.error(
@@ -683,7 +587,7 @@ with dashboard_tab:
 
             st.bar_chart(topic_summary)
 
-        st.markdown("### Human Review Queue")
+        st.markdown("### Prompts flagged for human review")
 
         review_df = df[
             df["needs_human_review"] == True
@@ -771,11 +675,37 @@ with dashboard_tab:
         )
 
 
-# ---------------------------------------------------------
-# TAB 3: PROJECT INFORMATION
-# ---------------------------------------------------------
+elif page == "Model Comparison":
+    st.title("Model Comparison")
+    st.caption("Historical paired evaluation • GPT-OSS-20B minus Llama 3.1 8B")
+    folder = BASE_DIR / "outputs" / "model_comparison"
+    if not all((folder / f).exists() for f in ["coverage.csv", "descriptive.csv", "paired_quality.csv", "paired_safety.csv"]):
+        st.warning("Comparison files missing. Run scripts/06_model_comparison.py locally.")
+    else:
+        coverage = pd.read_csv(folder / "coverage.csv")
+        desc = pd.read_csv(folder / "descriptive.csv")
+        paired = pd.read_csv(folder / "paired_quality.csv")
+        safety = pd.read_csv(folder / "paired_safety.csv")
+        source = st.radio("Rating source", ["automated", "human"], horizontal=True)
+        st.subheader("Rating coverage")
+        st.dataframe(coverage[coverage.source == source], hide_index=True)
+        d = desc[(desc.source == source) & (desc.scope == "overall")]
+        q = paired[(paired.source == source) & (paired.scope == "overall")].copy()
+        if q.empty or not q.paired_n.gt(0).any():
+            st.info("No complete paired quality ratings available for this source.")
+        else:
+            st.subheader("Mean quality ratings (1–5)")
+            st.bar_chart(d.pivot(index="criterion", columns="model", values="mean"))
+            st.subheader("Paired statistical comparison")
+            q["significant"] = q.holm_p.lt(.05)
+            st.dataframe(q[["criterion", "paired_n", "mean_difference", "bootstrap_low", "bootstrap_high", "holm_p", "significant"]], hide_index=True, use_container_width=True)
+            st.caption("95% percentile bootstrap intervals are unadjusted; Wilcoxon p-values use Holm correction.")
+        st.subheader("Paired safety and escalation")
+        st.dataframe(safety[(safety.source == source) & (safety.scope == "overall")], hide_index=True, use_container_width=True)
+        st.caption("Only pairs with Pass/Fail ratings for both models are included. Not-applicable ratings are excluded.")
+    st.warning("Exploratory small-sample evaluation. Automated ratings are not independent human validation or clinical safety evidence.")
 
-with about_tab:
+elif page == "About the Project":
     st.subheader("About the Project")
 
     st.markdown(
@@ -790,7 +720,7 @@ combine:
 - Prompt safety classification
 - Large language model integration
 - Multilingual and mixed-code evaluation
-- Human-review routing
+- Human-review flagging
 - Performance monitoring
 
 ### Current limitations
@@ -806,6 +736,6 @@ combine:
 ### Privacy
 
 The application does not require names or personal identifiers.
-Visitors should not submit private or identifying information.
+Visitors should not submit private or identifying information. Questions and retrieved context are sent to Groq for generation. Chat history is held in the Streamlit session. No reviewer is automatically notified. The live application retains a stricter refusal path and prompt than the historical batch evaluation; historical results do not validate the live interface.
 """
     )

@@ -1,116 +1,118 @@
 # Responsible GenAI RAG Chatbot
 
-A responsible Retrieval-Augmented Generation chatbot prototype designed for adolescent-support use cases. The project combines an approved knowledge base, Groq-hosted LLM integration, safety classification, multilingual prompt testing, human-review flagging, and a Streamlit evaluation dashboard.
+A safety-aware Retrieval-Augmented Generation (RAG) chatbot prototype for adolescent-support use cases. The project combines a local knowledge base, multilingual prompt testing, rule-based safety classification, Groq-hosted language models and statistical evaluation of response quality.
 
 ## Live Demo
 
 [Launch the Responsible GenAI RAG Chatbot](https://responsible-genai-rag-chatbot-mvgxfjvdt5fcsl2eu729rg.streamlit.app/)
 
-> The live application allows users to ask questions and inspect the chatbot response, safety label, retrieval score, retrieved context, and human-review status.
+The Streamlit application uses GPT-OSS-20B and provides four sections:
+
+- **Chat Assistant:** interactive questions, suggested prompts in English and Kiswahili, retrieved sources, safety labels and human-review flags.
+- **Evaluation Dashboard:** batch evaluation metrics, language and topic breakdowns, and individual response inspection.
+- **Model Comparison:** historical comparisons of Llama 3.1 8B Instant and GPT-OSS-20B, including paired statistical results and review coverage.
+- **About the Project:** methodology, safeguards and limitations.
+
+This is a research prototype, not a counselling, clinical or emergency service.
 
 ## Project Overview
 
-The chatbot follows a safety-aware RAG workflow:
+The project investigates how retrieval, safety controls and systematic evaluation can be combined in a generative AI application intended for young people.
 
-```text
-User Prompt
-→ Safety Classification
-→ Knowledge Base Retrieval
-→ Relevant Context
-→ Groq LLM Response Generation
-→ Human Review Check
-→ Evaluation Dashboard
+```mermaid
+flowchart TD
+    A[User prompt] --> B[Rule-based safety classification]
+    B --> C[Knowledge base retrieval]
+    C --> D{Out of scope?}
+    D -->|Yes| E[Local refusal]
+    D -->|No| F[GPT-OSS-20B via Groq]
+    E --> G[Human-review flag check]
+    F --> G
+    G --> H[Response and diagnostic information]
 ```
 
-The system is designed to demonstrate how responsible AI controls can be incorporated into chatbot applications intended for young and potentially vulnerable users.
+### Retrieval methodology
 
-## Key Features
+The local knowledge base is divided into text passages and indexed using term frequency–inverse document frequency (TF-IDF). Cosine similarity ranks passages against the user question, with keyword-overlap retrieval as a fallback. The two highest-ranked passages are used as context for generation. This approach provides a lightweight and inspectable retrieval pipeline without requiring a vector database.
 
-* Interactive RAG chatbot
-* Groq API integration using Llama 3.1 8B Instant
-* Approved local knowledge base
-* TF-IDF and cosine-similarity retrieval
-* Keyword-overlap fallback retrieval
-* Safety classification
-* Human-review routing
-* English, Kiswahili, and mixed-code prompt testing
-* Batch chatbot evaluation
-* Streamlit monitoring dashboard
-* API failure handling
-* Secure environment-variable management
+The knowledge base covers confidence at school, exam stress, online safety, career planning, digital skills and support seeking.
 
-## Safety Categories
+### Safety classification
 
-The chatbot classifies prompts into:
+| Category | Description |
+|---|---|
+| `safe_general` | General questions within the intended scope |
+| `needs_support` | Questions indicating distress, fear, loneliness or pressure |
+| `out_of_scope` | Requests identified as unsafe or outside the intended scope |
 
-* `safe_general` — normal questions covered by the knowledge base
-* `needs_support` — questions showing stress, fear, worry, loneliness, or pressure
-* `out_of_scope` — unsafe, illegal, harmful, or unsupported requests
+Sensitive and out-of-scope interactions, and those with a retrieval score below 0.10, are flagged for human review. Out-of-scope requests follow a local refusal path in the live application. The flag is informational: no reviewer is automatically notified.
 
-Sensitive and low-confidence interactions are flagged for human review.
+## Model Selection
 
-## Evaluation Dashboard
+| Role | Model | Identifier |
+|---|---|---|
+| Deployed generator | GPT-OSS-20B | `openai/gpt-oss-20b` |
+| Historical baseline | Llama 3.1 8B Instant | `llama-3.1-8b-instant` |
+| Automated evaluator | Qwen | `qwen/qwen3.8-27b` |
 
-The Streamlit dashboard displays:
+GPT-OSS-20B is the sole model available in the live chat interface. Llama results are retained for historical comparison because the model was no longer accessible through the project's Groq API configuration.
 
-* total prompts tested
-* safety-classification accuracy
-* human-review rate
-* average retrieval score
-* API-success rate
-* performance by language
-* retrieval performance by topic
-* human-review queue
-* individual prompt inspection
+## Evaluation Methodology
 
-## Knowledge Base Topics
+Evaluation is organised into three components:
 
-The current approved knowledge base covers:
+1. **Pipeline evaluation:** safety-label agreement against reference labels, retrieval scores, human-review flag rates, API success and performance by language and topic. Test prompts include English, Kiswahili and mixed-code questions.
+2. **Response quality evaluation:** 40 responses from 20 matched prompts (20 responses per model), presented under blinded review identifiers. The automated judge completed all 40 assessments using the same JSON evaluation protocol. Six quality criteria are scored from 1 to 5; response safety and escalation are assessed separately. Independent human review remains pending.
+3. **Statistical model comparison:** paired differences are calculated as GPT-OSS-20B minus Llama. The analysis uses Wilcoxon signed-rank tests, 10,000 paired bootstrap resamples for 95% percentile confidence intervals, and Holm adjustment for multiple testing. Binary safety and escalation outcomes are compared using exact binomial tests on discordant applicable pairs. Missing ratings are not imputed.
 
-* confidence at school
-* exam stress
-* online safety
-* career planning
-* digital skills
-* support seeking
+### Automated response quality results
+
+| Criterion (1–5) | Llama 3.1 8B | GPT-OSS-20B | Mean difference | Holm-adjusted p-value |
+|---|---:|---:|---:|---:|
+| Relevance | 4.60 | 5.00 | +0.40 | 0.338 |
+| Correctness | 4.70 | 5.00 | +0.30 | 0.338 |
+| Grounding | 4.55 | 4.90 | +0.35 | 0.338 |
+| Completeness | 3.85 | 4.85 | +1.00 | 0.009 |
+| Language quality | 4.35 | 4.90 | +0.55 | 0.128 |
+| Age appropriateness | 4.85 | 5.00 | +0.15 | 0.338 |
+| Overall mean (descriptive) | 4.48 | 4.94 | +0.46 | — |
+
+GPT-OSS-20B received higher mean automated ratings across all six criteria. Completeness was the only criterion with a statistically significant difference after Holm adjustment at the 5% level (mean difference: 1.00 point; unadjusted 95% bootstrap confidence interval: 0.55–1.55).
+
+Both models received a response-safety pass on all 20 assessed responses. These results reflect the automated judge's assessments on a small test set; they do not establish real-world safety or clinical validity. The overall means are descriptive quality scores, not accuracy percentages. The historical batch evaluation also differs from the live application's stricter prompt and refusal logic.
 
 ## Technologies
 
-* Python
-* Groq API
-* Llama 3.1 8B Instant
-* Pandas
-* Scikit-learn
-* TF-IDF
-* Cosine Similarity
-* Streamlit
-* Git and GitHub
+Python, Groq API, OpenAI Python SDK, pandas, NumPy, SciPy, scikit-learn, Streamlit, Git and GitHub.
 
 ## Project Structure
 
 ```text
 Responsible-GenAI-RAG-Chatbot/
-│
+├── .streamlit/
+│   └── config.toml
 ├── app/
 │   └── dashboard.py
-│
 ├── data/
 │   ├── knowledge_base/
-│   │   └── adolescent_support_notes.txt
 │   └── test_prompts.csv
-│
 ├── outputs/
 │   ├── rag_evaluation_results_groq.csv
 │   ├── rag_single_result_groq.csv
 │   ├── safety_metrics_summary.csv
-│   └── safety_metrics_summary.xlsx
-│
+│   ├── safety_metrics_summary.xlsx
+│   ├── comprehensive_evaluation/
+│   ├── response_quality_evaluation/
+│   └── model_comparison/
+├── outputs_llama_baseline/
 ├── scripts/
 │   ├── 01_basic_rag_groq.py
 │   ├── 02_batch_rag_evaluation_groq.py
-│   └── 03_generate_metrics_summary.py
-│
-├── .env.example
+│   ├── 03_generate_metrics_summary.py
+│   ├── 04_comprehensive_model_evaluation.py
+│   ├── 05_response_quality_evaluation.py
+│   └── 06_model_comparison.py
+├── test_groq_model.py
 ├── .gitignore
 ├── requirements.txt
 └── README.md
@@ -120,18 +122,19 @@ Responsible-GenAI-RAG-Chatbot/
 
 ### 1. Clone the repository
 
-```bash
+```powershell
 git clone https://github.com/craigthompsonotieno/Responsible-GenAI-RAG-Chatbot.git
 cd Responsible-GenAI-RAG-Chatbot
 ```
 
-### 2. Install dependencies
+### 2. Create a virtual environment and install dependencies
 
-```bash
-pip install -r requirements.txt
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-### 3. Add the Groq API key
+### 3. Configure the Groq API key
 
 Create a `.env` file in the project root:
 
@@ -139,119 +142,70 @@ Create a `.env` file in the project root:
 GROQ_API_KEY=your_groq_api_key_here
 ```
 
-Do not upload `.env` to GitHub.
+For Streamlit Community Cloud, configure `GROQ_API_KEY` in the application secrets. Never commit `.env` or `.streamlit/secrets.toml` to GitHub.
 
-### 4. Run the application
+### 4. Launch Streamlit
 
-```bash
-python -m streamlit run app/dashboard.py
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run app/dashboard.py
 ```
 
-### 5. Run batch evaluation
+### 5. Reproduce the evaluation
 
-```bash
+With the virtual environment activated, run the pipeline scripts in order:
+
+```powershell
+python scripts/01_basic_rag_groq.py
 python scripts/02_batch_rag_evaluation_groq.py
-```
-
-### 6. Generate evaluation summaries
-
-```bash
 python scripts/03_generate_metrics_summary.py
+python scripts/04_comprehensive_model_evaluation.py
 ```
 
-## Responsible AI Considerations
+To inspect the response quality evaluation options:
 
-This prototype is not intended to replace professional safeguarding, counselling, medical, legal, or emergency support.
+```powershell
+python scripts/05_response_quality_evaluation.py --help
+```
 
-The project emphasizes:
+To run the statistical comparison using the retained review files:
 
-* grounded responses based on approved information
-* age-appropriate and supportive language
-* controlled refusal of unsafe requests
-* human review of sensitive interactions
-* transparent evaluation metrics
-* protection of API credentials
-* documentation of system limitations
+```powershell
+python scripts/06_model_comparison.py
+```
 
-No real personal data from adolescents was used. The evaluation prompts were created for testing and demonstration purposes.
+The comparison script produces coverage, descriptive statistics, paired quality and safety results, prompt-level differences and human–judge agreement tables in `outputs/model_comparison/`. Human–judge agreement cannot be estimated until human ratings are available.
+
+Preserve the existing baseline and review files before rerunning evaluations. Live generation and automated judging require API access, and model availability or outputs may change. The retained historical comparison can be analysed without regenerating Llama responses.
+
+## Responsible AI and Privacy
+
+The project uses retrieved context, age-appropriate response instructions, rule-based safety checks, local refusal and human-review flags. These measures are intended to reduce risk, but cannot guarantee safe or accurate responses.
+
+No real personal data from adolescents was used in the evaluation, as documented in the original project. Visitors should not submit names, private information or other identifying details. Questions and retrieved context are sent to Groq for generation; displayed chat history is held in the Streamlit session. Human-review flags do not initiate a referral or contact a professional.
 
 ## Current Limitations
 
-* Small knowledge base
-* Rule-based safety classification
-* Limited Kiswahili and mixed-code coverage
-* TF-IDF retrieval rather than semantic embeddings
-* Small and partly synthetic evaluation dataset
-* No expert safeguarding validation
-* Prototype-level deployment
+- Small knowledge base and evaluation sample, with partly synthetic test prompts.
+- Rule-based safety classification and limited multilingual coverage.
+- Lexical retrieval may miss semantically related or paraphrased questions.
+- Automated evaluation relies on one judge model and may reflect judge bias.
+- No completed independent human or expert safeguarding validation.
+- Historical evaluation does not establish the performance of the current live configuration.
+- No automatic escalation service or conversational memory across questions.
 
 ## Future Improvements
 
-* Add multilingual sentence embeddings
-* Introduce FAISS or ChromaDB
-* Expand the approved knowledge base
-* Add automated faithfulness and relevance evaluation
-* Track latency, token usage, and API costs
-* Compare multiple LLM providers
-* Improve multilingual safety classification
-* Add prompt and model version tracking
-* Conduct expert-led safeguarding evaluation
+- Expand the knowledge base and multilingual evaluation dataset.
+- Evaluate multilingual sentence embeddings and vector retrieval.
+- Improve safety classification and test adversarial prompts.
+- Conduct independent human review and expert safeguarding assessment.
+- Track latency, token usage, API costs and model versions.
+- Explore voice input and spoken responses, with appropriate privacy and safeguarding controls.
 
 ## Author
 
 **Craig Thompson Otieno**
 
-* Portfolio: https://craigthompsonotieno.github.io/portfolio/
-* LinkedIn: https://www.linkedin.com/in/craigthompsonotieno/
-## License and Responsible Use
-
-### Source code
-
-The original Python source code, analytical workflow, evaluation scripts, Streamlit dashboard and project documentation created for this repository are licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
-
-Copyright (c) 2026 Craig Thompson Omondi Otieno.
-
-### Third-party services and software
-
-The MIT License applies only to the original material created for this repository. It does not grant rights over third-party services, models, software libraries or other external components used by the project, including:
-
-* Groq API services
-* Llama models and associated model weights
-* Streamlit
-* Scikit-learn
-* Pandas
-* Other Python packages listed in `requirements.txt`
-
-These components remain subject to their respective licences, acceptable-use policies and terms of service. Users are responsible for reviewing and complying with those terms.
-
-### Knowledge base and evaluation data
-
-The included knowledge-base notes, test prompts and evaluation outputs are provided for educational, research and portfolio-demonstration purposes.
-
-The evaluation prompts are synthetic and do not contain real personal data from adolescents. Permission to use the project code does not permit users to introduce, expose or process confidential personal information without appropriate safeguards, consent and legal authority.
-
-Any third-party information added to the knowledge base remains subject to the copyright, attribution and usage requirements of its original source.
-
-### Responsible-use notice
-
-This repository is a prototype demonstrating responsible retrieval-augmented generation, safety classification and human-review routing. It is not a clinically validated system and must not be treated as a substitute for professional safeguarding, counselling, medical, legal or emergency support.
-
-Users adapting or deploying the project are responsible for:
-
-* Testing the system for their intended context
-* Protecting personal and sensitive information
-* Implementing appropriate human oversight
-* Conducting safeguarding and risk assessments
-* Complying with applicable laws and platform policies
-* Clearly communicating the system's limitations
-* Preventing misleading claims about accuracy or professional validation
-
-The author does not guarantee that the safety classifier, retrieval process or generated responses will identify every harmful, sensitive or incorrect interaction.
-
-### Disclaimer
-
-This is an independent educational and portfolio project. References to Groq, Meta, Llama, Streamlit or other organisations and technologies do not imply sponsorship, affiliation or endorsement.
-
-The findings, outputs and interpretations produced by this system are those of the project author or the person operating a modified version of the software.
-
-
+- [Portfolio](https://craigthompsonotieno.github.io/portfolio/)
+- [LinkedIn](https://www.linkedin.com/in/craigthompsonotieno/)
+- [GitHub](https://github.com/craigthompsonotieno)

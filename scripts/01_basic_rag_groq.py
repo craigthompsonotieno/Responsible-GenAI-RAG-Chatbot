@@ -22,7 +22,7 @@ client = OpenAI(
 )
 
 
-MODEL_NAME = "llama-3.1-8b-instant"
+MODEL_NAME = "openai/gpt-oss-20b"
 
 KNOWLEDGE_BASE_DIR = Path("data/knowledge_base")
 OUTPUT_DIR = Path("outputs")
@@ -165,7 +165,7 @@ Write a helpful answer grounded in the approved context.
                 }
             ],
             temperature=0.2,
-            max_tokens=250
+            max_completion_tokens=1024
         )
 
         return response.choices[0].message.content
